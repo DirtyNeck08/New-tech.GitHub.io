@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title></title>
+  <style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background-color: black;
+      overflow: hidden;
+      background-repeat: no-repeat;
+      background-size: 130%;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    @keyframes pan {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 100% 100%; }
+    }
+
+    
+    #hp-left {
+      color: red;
+      font-size: 30px;
+      position: fixed;
+      top: 8%;
+      left: 30%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      text-shadow: -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black, 2px 2px 0 black;
+    }
+    #hp-right {
+      color: red;
+      font-size: 30px;
+      position: fixed;
+      top: 7%;
+      left: 55%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      text-shadow: -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black, 2px 2px 0 black;
+    }
+
+    #attack-left, #attack-right {
+      color: red;
+      font-size: 70px;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+    }
+
+  
+    #left-iframe,
+    #right-iframe {
+      position: fixed;
+      top: 0;
+      width: 70vw;
+      height: 100vh;
+      border: none;
+      background: transparent;
+      /* transition so walks and slides look smooth */
+      transition: left 0.08s linear, right 0.08s linear;
+    }
+
+    #left-iframe {
+      left: 0;
+      right: auto;
+      z-index: 100;
+    }
+
+    #right-iframe {
+      right: 0;
+      left: auto;
+      z-index: 100;
+    }
+
+
+    .arena-hitbox {
+      position: fixed;
+      border: 2px solid rgba(255, 60, 60, 0.7);
+      background: rgba(255, 60, 60, 0.07);
+      pointer-events: none;
+      z-index: 9997;
+      opacity: 0%;
+      box-shadow: 0 0 8px rgba(255, 0, 0, 0.25);
+      transition: outline 0.1s;
+    }
+    /* Flash red when hitboxes are touching */
+    .arena-hitbox.in-range {
+      border-color: rgba(255, 220, 0, 0.9);
+      background: rgba(255, 220, 0, 0.12);
+      box-shadow: 0 0 12px rgba(255, 220, 0, 0.5);
+    }
+
+
+    @keyframes shake {
+      0%                          { transform: translate(0, 0); }
+      10%, 30%, 50%, 70%, 90%     { transform: translate(-5px, 5px) rotate(-5deg); }
+      20%, 40%, 60%, 80%          { transform: translate(5px, -5px) rotate(5deg); }
+      100%                        { transform: translate(0, 0); }
+    }
+    .shake { animation: shake 0.5s infinite; }
+
+    
+    #film {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.6);
+      z-index: 9999;
+      display: none;
+      
+    }
+
+
+    #winner {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 100px;
+      color: red;
+      text-align: center;
+      font-weight: bold;
+      z-index: 10000;
+    }
+
+    #win-count {
+      color: red;
+      font-size: 60px;
+      position: fixed;
+      top: 80%; left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+    }
+
+  
+    #skip {
+      position: fixed;
+      width: 1%;
+      color: transparent;
+      font-size: 1px;
+      top: 90%; left: 3%;
+      z-index: 9000;
+    }
+
+    #music-start {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 10001;
+      padding: 10px 18px;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+  
+    .points-left {
+      color: green;
+      font-size: 60px;
+      top: 20%; left: 20%;
+      position: fixed;
+    }
+    .points-right {
+      color: green;
+      font-size: 60px;
+      top: 20%; left: 80%;
+      position: fixed;
+    }
+
+
+    .file-uploader-left {
+      display: block;
+      position: fixed;
+      top: 10px; left: 20px;
+      z-index: 99999;
+    }
+    .file-uploader-right {
+      display: block;
+      position: fixed;
+      top: 10px; right: -110px;
+      z-index: 99999;
+    }
+
+    #law { opacity: 40%; }
+
+  </style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+
+  
+  <iframe id="left-iframe" allow="gamepad"></iframe>
+  <iframe id="right-iframe" allow="gamepad"></iframe>
+
+
+  <div id="hitbox-left"  class="arena-hitbox"></div>
+  <div id="hitbox-right" class="arena-hitbox"></div>
+
+  <!-- HP displays -->
+  <div id="hp-left"></div>
+  <div id="hp-right"></div>
+
+  <!-- Attack flash labels -->
+  <div id="attack-left"></div>
+  <div id="attack-right"></div>
+
+  <!-- Death overlay -->
+  <div id="film"></div>
+
+  <!-- Winner banner -->
+  <div id="winner"></div>
+
+  <!-- Win counter -->
+  <div id="win-count"></div>
+
+  <!-- Points -->
+  <div id="points-left"  class="points-left"></div>
+  <div id="points-right" class="points-right"></div>
+
+  <input type="file" id="file-input-left"  class="file-uploader-left"  accept=".html,.htm,.txt">
+  <input type="file" id="file-input-right" class="file-uploader-right" accept=".html,.htm,.txt">
+
+  <!-- Music skip (invisible) -->
+  <button id="skip" onclick="skipToNextSong()">skip</button>
+  <button id="music-start" type="button" hidden>Play music</button>
+
+  <script>
+
+    const left  = document.getElementById('left-iframe');
+    const right = document.getElementById('right-iframe');
+
+    const hpLeftEl  = document.getElementById('hp-left');
+    const hpRightEl = document.getElementById('hp-right');
+
+    const hbLeftEl  = document.getElementById('hitbox-left');
+    const hbRightEl = document.getElementById('hitbox-right');
+
+   
+
+    let leftHP  = 0;
+    let rightHP = 0;
+    let leftAlive  = true;
+    let rightAlive = true;
+
+
+    let leftOffset  = 0;
+    let rightOffset = 0;
+    const fighterControlMode = { left: "auto", right: "auto" };
+    const controllerAxes = {
+      left: { x: 0, y: 0 },
+      right: { x: 0, y: 0 }
+    };
+
+     const WALK_SPEED   = 6;    // px per tick while walking
+     const WALK_TICK_MS = 16;   // ~60fps walk timer
+      const TELEPORT_MIN_CHANGE = 50; // minimum movement for a visible random teleport
+
+     const DEFAULT_STATS = {
+       maxHP: 1800,
+       maxEnergy: 100,
+       energyRegen: 8,
+       speed: 50,
+       physicalDefense: 0,
+       magicalDefense: 0,
+       accuracy: 90,
+       evasion: 5,
+       critChance: 0,
+       critMultiplier: 1.5,
+       element: "Neutral",
+       resistances: {}
+     };
+
+     const ELEMENT_ADVANTAGE = {
+       Fire:      { Wind: 1.25, Water: 0.75 },
+       Water:     { Fire: 1.25, Lightning: 0.75 },
+       Wind:      { Earth: 1.25, Fire: 0.75 },
+       Earth:     { Lightning: 1.25, Wind: 0.75 },
+       Lightning: { Water: 1.25, Earth: 0.75 },
+       Light:     { Darkness: 1.35, Spirit: 0.8 },
+       Darkness:  { Light: 1.35, Spirit: 0.8 },
+       Metal:     { Earth: 1.25, Lightning: 0.75 },
+       Spirit:    { Darkness: 1.25, Light: 0.8 }
+     };
+
+   
+
+    let leftHitboxAbs  = null;  // { left, top, right, bottom } in window coords
+    let rightHitboxAbs = null;
+    let lastFacing = { left: null, right: null };
+    let inRange = false;        // true when the two hitboxes overlap
+     let leftStats  = { ...DEFAULT_STATS, resistances: {} };
+     let rightStats = { ...DEFAULT_STATS, resistances: {} };
+      const statusTimers = { left: {}, right: {} };
+      const statusExpiryTimers = { left: {}, right: {} };
+      const fighterCapabilities = {
+        left: { statusDamage: false },
+        right: { statusDamage: false }
+      };
+     let lastAttack = null;
+
+ 
+
+    function applyPositions() {
+      left.style.left   = leftOffset  + "px";
+      right.style.right = rightOffset + "px";
+    }
+
+     // Each iframe starts at one edge. Let each fighter travel at most half
+     // the distance between iframe centers, so they can meet without
+     // walking through one another. This also adapts to narrow viewports.
+     function getMaxOffset() {
+       const frameWidth = left.getBoundingClientRect().width;
+       return Math.max(0, (window.innerWidth - frameWidth) / 2);
+     }
+
+     window.addEventListener("resize", () => {
+       const maxOffset = getMaxOffset();
+       leftOffset = Math.min(leftOffset, maxOffset);
+       rightOffset = Math.min(rightOffset, maxOffset);
+       applyPositions();
+     });
+
+  
+
+    setInterval(() => {
+      let moved = false;
+      const maxOffset = getMaxOffset();
+      if (leftAlive && fighterControlMode.left === "manual" && controllerAxes.left.x) {
+        const next = Math.max(0, Math.min(maxOffset, leftOffset + controllerAxes.left.x * WALK_SPEED));
+        if (next !== leftOffset) { leftOffset = next; moved = true; }
+      }
+      if (rightAlive && fighterControlMode.right === "manual" && controllerAxes.right.x) {
+        const next = Math.max(0, Math.min(maxOffset, rightOffset - controllerAxes.right.x * WALK_SPEED));
+        if (next !== rightOffset) { rightOffset = next; moved = true; }
+      }
+      if (!inRange) {
+        if (leftAlive && fighterControlMode.left !== "manual" && leftOffset < maxOffset) {
+          leftOffset = Math.min(leftOffset + WALK_SPEED, maxOffset);
+          moved = true;
+        }
+        if (rightAlive && fighterControlMode.right !== "manual" && rightOffset < maxOffset) {
+          rightOffset = Math.min(rightOffset + WALK_SPEED, maxOffset);
+          moved = true;
+        }
+      }
+      if (moved) applyPositions();
+    }, WALK_TICK_MS);
+
+ 
+
+    function setHP(side, value) {
+      if (side === "left") {
+        leftHP = value;
+        hpLeftEl.textContent = value;
+         left.contentWindow?.postMessage({ type: "setHP", hp: value }, "*");
+        if (value <= 0 && leftAlive) { leftAlive = false; onFighterDied("left"); }
+      } else {
+        rightHP = value;
+        hpRightEl.textContent = value;
+         right.contentWindow?.postMessage({ type: "setHP", hp: value }, "*");
+        if (value <= 0 && rightAlive) { rightAlive = false; onFighterDied("right"); }
+      }
+    }
+
+    function applyDamage(side, amount) {
+      setHP(side, (side === "left" ? leftHP : rightHP) - amount);
+    }
+
+      function finishStatusKO(side) {
+        const film = document.getElementById("film");
+        if (film.style.display === "block") return;
+        getFrame(side).contentWindow?.postMessage("DOA", "*");
+        showFilm(side);
+      }
+
+     function getStats(side) {
+       return side === "left" ? leftStats : rightStats;
+     }
+
+     function getFrame(side) {
+       return side === "left" ? left : right;
+     }
+
+     function setStats(side, incoming) {
+       const safe = incoming && typeof incoming === "object" ? incoming : {};
+       const merged = {
+         ...DEFAULT_STATS,
+         ...safe,
+         resistances: {
+           ...DEFAULT_STATS.resistances,
+           ...(safe.resistances && typeof safe.resistances === "object"
+             ? safe.resistances : {})
+         }
+       };
+       if (side === "left") leftStats = merged;
+       else rightStats = merged;
+     }
+
+     function clearStatuses(side) {
+       Object.values(statusTimers[side]).forEach(timer => clearTimeout(timer));
+       Object.values(statusExpiryTimers[side]).forEach(timer => clearTimeout(timer));
+       statusTimers[side] = {};
+       statusExpiryTimers[side] = {};
+       getFrame(side).contentWindow?.postMessage({ type: "clearAllStatuses" }, "*");
+     }
+
+     function applyStatus(side, status) {
+       if (!status || !status.effect) return;
+       const effect = String(status.effect).toLowerCase();
+       const duration = Math.max(0.25, Number(status.duration) || 1);
+       const tickDamage = Number(status.tickDamage) ||
+         (effect === "poison" ? 6 : effect === "burn" ? 9 : effect === "bleeding" ? 5 : 0);
+       const frame = getFrame(side);
+
+        clearTimeout(statusTimers[side][effect]);
+        clearTimeout(statusExpiryTimers[side][effect]);
+       frame.contentWindow?.postMessage({
+         type: "status",
+         effect,
+         duration,
+         tickDamage
+       }, "*");
+
+        // New fighters own their status-tick HP changes and report them back
+        // through statusDamage. Keep the local timer only for older fighters
+        // that do not advertise that capability.
+        if (tickDamage > 0 && !fighterCapabilities[side].statusDamage) {
+         const tick = () => {
+           const alive = side === "left" ? leftAlive : rightAlive;
+           if (!alive) return;
+           applyDamage(side, tickDamage);
+           if ((side === "left" ? leftHP : rightHP) > 0) {
+             statusTimers[side][effect] = setTimeout(tick, 1000);
+           }
+         };
+         statusTimers[side][effect] = setTimeout(tick, 1000);
+       }
+
+        statusExpiryTimers[side][effect] = setTimeout(() => {
+          clearTimeout(statusTimers[side][effect]);
+         delete statusTimers[side][effect];
+          delete statusExpiryTimers[side][effect];
+         frame.contentWindow?.postMessage({ type: "clearStatus", effect }, "*");
+       }, duration * 1000);
+     }
+
+     function getElementMultiplier(attackerElement, victimSide) {
+       const victimStats = getStats(victimSide);
+       const victimElement = victimStats.element || "Neutral";
+       const advantage = ELEMENT_ADVANTAGE[attackerElement] || {};
+       const typeMultiplier = advantage[victimElement] || 1;
+       const resistance = Number(victimStats.resistances?.[attackerElement]);
+       return typeMultiplier * (Number.isFinite(resistance) ? resistance : 1);
+     }
+
+     function sendAttackResult(side, result) {
+       getFrame(side).contentWindow?.postMessage({
+         type: "attackResult",
+         ...result
+       }, "*");
+     }
+
+      function queueAttack(side, delay = 600) {
+        if (fighterControlMode[side] === "manual") return;
+        const frame = getFrame(side);
+        setTimeout(() => {
+          const alive = side === "left" ? leftAlive : rightAlive;
+          if (alive && fighterControlMode[side] !== "manual" && frame.contentWindow) {
+            frame.contentWindow.postMessage("ouch!", "*");
+          }
+        }, delay);
+      }
+
+       function teleportFighter(side, requestedRadius = null) {
+         const current = side === "left" ? leftOffset : rightOffset;
+         let next = current;
+         const maxOffset = getMaxOffset();
+         const radius = Number(requestedRadius);
+         const hasRadius = Number.isFinite(radius) && radius >= 0;
+         const minOffset = hasRadius ? Math.max(0, current - radius) : 0;
+         const maxTeleportOffset = hasRadius
+           ? Math.min(maxOffset, current + radius)
+           : maxOffset;
+
+         // Misses stay random, but use a local hop so fighters can re-engage
+         // quickly instead of crossing the entire arena after every miss.
+         for (let attempt = 0; attempt < 12; attempt++) {
+           next = minOffset + Math.floor(Math.random() * (maxTeleportOffset - minOffset + 1));
+           if (Math.abs(next - current) >= TELEPORT_MIN_CHANGE ||
+               maxTeleportOffset - minOffset < TELEPORT_MIN_CHANGE) {
+             break;
+           }
+         }
+
+         if (side === "left") {
+           leftOffset = next;
+         } else {
+           rightOffset = next;
+         }
+         applyPositions();
+         getFrame(side).contentWindow?.postMessage({ type: "teleport", offset: next }, "*");
+       }
+
+     function resolveAttack(source, attack) {
+       const victimSide = source === "left" ? "right" : "left";
+       const victimIframe = getFrame(victimSide);
+       const victimAlive = victimSide === "left" ? leftAlive : rightAlive;
+       if (!victimAlive) return;
+
+        const rawDamage = Number(attack.rawDamage);
+        if (!Number.isFinite(rawDamage) || rawDamage <= 0) {
+          // Cooldowns, status blocks, and low energy are not random misses.
+          // Keep the attacker's turn moving without triggering miss effects.
+          sendAttackResult(source, {
+            missed: false,
+            noAttack: true,
+            reason: attack.reason || "no-attack"
+          });
+           queueAttack(source, 800 + Math.floor(Math.random() * 401));
+          return;
+        }
+
+       const attackerStats = getStats(source);
+       const victimStats = getStats(victimSide);
+       const speed = Number(attack.speed) || Number(attackerStats.speed) || 50;
+       const now = performance.now();
+        const previous = lastAttack;
+
+       // A faster fighter can interrupt a slower attack that is starting at
+       // nearly the same time. This is intentionally additive to the existing
+       // hit reaction, so old numeric-only fighters remain compatible.
+        if (previous && now - previous.time < 180 && speed < previous.speed) {
+          getFrame(source).contentWindow?.postMessage({ type: "interrupt" }, "*");
+         sendAttackResult(source, { missed: true, reason: "interrupted" });
+         queueAttack(source, 1200);
+         return;
+       }
+       if (previous && now - previous.time < 180 && speed > previous.speed) {
+         getFrame(previous.source).contentWindow?.postMessage({ type: "interrupt" }, "*");
+          queueAttack(previous.source, 700 + Math.floor(Math.random() * 301));
+       }
+       lastAttack = { source, time: now, speed };
+
+       const accuracy = Number(attack.accuracy) || Number(attackerStats.accuracy) || 90;
+       const evasion = Number(victimStats.evasion) || 0;
+       const hitChance = Math.max(5, Math.min(98, accuracy - evasion));
+       const hit = Math.random() * 100 < hitChance;
+
+        if (!hit) {
+          // Tell both cards to play their miss/dodge animation. Only the
+          // attacker relocates, avoiding a single miss teleporting both cards.
+         sendAttackResult(source, { missed: true, hitChance: Math.round(hitChance) });
+          getFrame(source).contentWindow?.postMessage({ type: "miss", role: "attacker" }, "*");
+          victimIframe.contentWindow?.postMessage({ type: "miss", role: "victim" }, "*");
+
+         // Re-arm the ATTACKER's next turn. On a miss the victim was never
+         // hit, so it does not need a counter-attack queue ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â re-queuing the
+         // victim (the old behaviour) was what orphaned the attacker and left
+         // it frozen in its miss animation.
+          queueAttack(source, 800 + Math.floor(Math.random() * 401));
+          queueAttack(victimSide, 450 + Math.floor(Math.random() * 301));
+         return;
+       }
+
+       const damageType = attack.damageType === "physical" ? "physical" : "magical";
+       const defense = damageType === "physical"
+         ? Number(victimStats.physicalDefense) || 0
+         : Number(victimStats.magicalDefense) || 0;
+       const reduced = Math.max(1, Number(attack.rawDamage) - defense * 0.3);
+       const elemental = getElementMultiplier(attack.element || "Neutral", victimSide);
+       const critical = Math.random() < Math.max(0, Math.min(0.95,
+         Number(attack.critChance) || Number(attackerStats.critChance) || 0));
+       const critMultiplier = Number(attack.critMultiplier) ||
+         Number(attackerStats.critMultiplier) || 1.5;
+       const damage = Math.max(1, Math.round(reduced * elemental *
+         (critical ? critMultiplier : 1)));
+
+       if (source === "left") bringLeftIframeToFront();
+       else bringRightIframeToFront();
+
+       sendAttackResult(source, {
+         missed: false,
+         damage,
+         critical,
+         element: attack.element || "Neutral",
+         multiplier: elemental
+       });
+       shakeScreen(damage);
+       applyDamage(victimSide, damage);
+       showHitSplat();
+
+       if (attack.status && Math.random() * 100 < (Number(attack.status.chance) || 0) * 100) {
+         applyStatus(victimSide, attack.status);
+       }
+
+       const victimHP = victimSide === "left" ? leftHP : rightHP;
+       if (victimHP <= 0) {
+         victimIframe.contentWindow?.postMessage("DOA", "*");
+         showFilm(victimSide);
+       } else {
+         setTimeout(() => {
+           if (victimIframe.contentWindow) victimIframe.contentWindow.postMessage("hurt", "*");
+           slideVictim(victimSide, damage);
+         }, 160);
+          // The fighter's hurt animation lasts 1000ms. Send the original
+          // counterattack after recovery so it is not ignored while hurt.
+          queueAttack(victimSide, 1000);
+       }
+     }
+
+  
+
+    function extractHPFromHTML(html) {
+      const doc   = new DOMParser().parseFromString(html, "text/html");
+      const el    = doc.querySelector("#hp");
+      if (!el) return 0;
+      const match = el.textContent.match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+   
+
+    function slideVictim(victimSide, damage) {
+      // Scale slide by damage; cap so fighters don't fly off screen
+      const slidePx = Math.min(Math.round(damage * 8.3), 800);
+
+      if (victimSide === "left") {
+        leftOffset = Math.max(0, leftOffset - slidePx);
+      } else {
+        rightOffset = Math.max(0, rightOffset - slidePx);
+      }
+      applyPositions();
+
+      // Tell the fighter card to play its visual spring-back
+      const victimFrame = victimSide === "left" ? left : right;
+      victimFrame.contentWindow.postMessage({ type: "slideBack", px: slidePx }, "*");
+    }
+
+  
+    function handleHitbox(fighterSide, iframeRect, localRect) {
+      // Translate iframe-local coords ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬ ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ window coords
+      const abs = {
+        left:   iframeRect.left + localRect.left,
+        top:    iframeRect.top  + localRect.top,
+        right:  iframeRect.left + localRect.right,
+        bottom: iframeRect.top  + localRect.bottom,
+      };
+
+      if (fighterSide === "left") leftHitboxAbs  = abs;
+      else                         rightHitboxAbs = abs;
+
+      updateFacing();
+
+      // Draw the arena hitbox overlay
+      drawHitbox(fighterSide, abs);
+
+      // Check whether the two hitboxes now overlap
+      checkOverlap();
+    }
+
+    function drawHitbox(fighterSide, abs) {
+      const el = fighterSide === "left" ? hbLeftEl : hbRightEl;
+      el.style.left   = abs.left   + "px";
+      el.style.top    = abs.top    + "px";
+      el.style.width  = (abs.right  - abs.left) + "px";
+      el.style.height = (abs.bottom - abs.top)  + "px";
+    }
+
+    function updateFacing() {
+      if (!leftHitboxAbs || !rightHitboxAbs) return;
+      const leftCenter = (leftHitboxAbs.left + leftHitboxAbs.right) / 2;
+      const rightCenter = (rightHitboxAbs.left + rightHitboxAbs.right) / 2;
+      if (leftCenter === rightCenter) return;
+
+      const directions = {
+        left: leftCenter < rightCenter ? "right" : "left",
+        right: rightCenter < leftCenter ? "right" : "left"
+      };
+      for (const side of ["left", "right"]) {
+        if (lastFacing[side] === directions[side]) continue;
+        lastFacing[side] = directions[side];
+        getFrame(side).contentWindow?.postMessage({
+          type: "face",
+          direction: directions[side]
+        }, "*");
+      }
+    }
+
+ 
+    const STUCK_THRESHOLD = 15;
+
+    // A fighter must be THIS deeply stuck for THIS many consecutive ticks
+    // before we push it apart.  This filters out transient overlap from
+    // attack lunges / CSS transitions, so fighters can close in and fight
+    // while still being rescued if they ever truly embed.
+    const STUCK_FRAMES_NEEDED = 8.3;
+    let stuckFrameCount = 0;
+
+    function separateSamePosition() {
+      if (!left || !right) return;
+
+      const a = left.getBoundingClientRect();
+      const b = right.getBoundingClientRect();
+
+      const overlap =
+        Math.min(a.right, b.right) -
+        Math.max(a.left, b.left);
+
+  
+      if (overlap <= STUCK_THRESHOLD) return;
+
+      const pushAmount = (overlap - 1) / 2 + 0.5;
+
+      const leftCenter = a.left + a.width / 2;
+      const rightCenter = b.left + b.width / 2;
+
+      if (leftCenter <= rightCenter) {
+
+        left.contentWindow.postMessage({
+          type: "collisionCorrection",
+          x: -pushAmount
+        }, "*");
+
+        right.contentWindow.postMessage({
+          type: "collisionCorrection",
+          x: pushAmount
+        }, "*");
+
+      } else {
+
+        left.contentWindow.postMessage({
+          type: "collisionCorrection",
+          x: pushAmount
+        }, "*");
+
+        right.contentWindow.postMessage({
+          type: "collisionCorrection",
+          x: -pushAmount
+        }, "*");
+      }
+    }
+
+    function checkOverlap() {
+      if (!leftHitboxAbs || !rightHitboxAbs) return;
+
+      const touching =
+        leftHitboxAbs.right  >= rightHitboxAbs.left  &&
+        leftHitboxAbs.left   <= rightHitboxAbs.right &&
+        leftHitboxAbs.bottom >= rightHitboxAbs.top   &&
+        leftHitboxAbs.top    <= rightHitboxAbs.bottom;
+
+      if (touching === inRange) return;  // no state change ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â skip postMessages
+      inRange = touching;
+
+      // Style the overlays to show contact state
+      const cls = touching ? "in-range" : "";
+      hbLeftEl.className  = "arena-hitbox" + (touching ? " in-range" : "");
+      hbRightEl.className = "arena-hitbox" + (touching ? " in-range" : "");
+
+      // Notify both fighters
+      const msg = { type: touching ? "inRange" : "outOfRange" };
+      if (leftAlive  && left.contentWindow)  left.contentWindow.postMessage(msg, "*");
+      if (rightAlive && right.contentWindow) right.contentWindow.postMessage(msg, "*");
+    }
+
+ 
+
+    function unstickHitboxes() {
+      if (!leftHitboxAbs || !rightHitboxAbs) return;
+      if (!leftAlive || !rightAlive) return;
+
+      const penetrationX =
+        Math.min(leftHitboxAbs.right, rightHitboxAbs.right) -
+        Math.max(leftHitboxAbs.left,  rightHitboxAbs.left);
+
+      // Only "deep" penetration counts as a candidate stuck state.
+      // Small overlap (attack lunges, transitions) is normal melee
+      // contact and is intentionally tolerated.
+      if (penetrationX <= STUCK_THRESHOLD) {
+        stuckFrameCount = 0;   // not stuck ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â reset the persistence timer
+        return;
+      }
+
+      // Require the deep penetration to PERSIST for several consecutive
+      // ticks before acting.  A momentary lunge that re-separates on its
+      // own never reaches the threshold, so fighters stay free to fight.
+      if (++stuckFrameCount < STUCK_FRAMES_NEEDED) return;
+
+      // Genuinely stuck: push each fighter back out by half the excess
+      // penetration so they end up just touching (not embedded, not
+      // shoved apart with a gap).
+      const correction = Math.ceil((penetrationX - STUCK_THRESHOLD) / 2);
+      leftOffset  = Math.max(0, leftOffset  - correction);
+      rightOffset = Math.max(0, rightOffset - correction);
+      applyPositions();
+      separateSamePosition();
+
+      // Reset so we don't keep firing every tick once they're separated.
+      stuckFrameCount = 0;
+    }
+
+    setInterval(unstickHitboxes, WALK_TICK_MS);
+
+  
+
+    function loadFighter(side, html) {
+      const iframe = side === "left" ? left : right;
+
+       if (side === "left") {
+         leftAlive = true;
+         fighterCapabilities.left.statusDamage = false;
+         fighterControlMode.left = "auto";
+         controllerAxes.left = { x: 0, y: 0 };
+       } else {
+         rightAlive = true;
+         fighterCapabilities.right.statusDamage = false;
+         fighterControlMode.right = "auto";
+         controllerAxes.right = { x: 0, y: 0 };
+       }
+       clearStatuses(side);
+       setStats(side, DEFAULT_STATS);
+       inRange = false;
+       lastFacing[side] = null;
+
+      // Reset this fighter's position when a new one is loaded
+       if (side === "left") { leftOffset  = 0; left.style.left   = "0px"; }
+       else                 { rightOffset = 0; right.style.right = "0px"; }
+
+      // Also clear its hitbox overlay
+      if (side === "left") {
+        leftHitboxAbs = null;
+        hbLeftEl.style.width = "0";
+      } else {
+        rightHitboxAbs = null;
+        hbRightEl.style.width = "0";
+      }
+
+      iframe.addEventListener("load", function() {
+        const direction = side === "left" ? "right" : "left";
+        iframe.contentWindow.postMessage({ type: "side", side, direction }, "*");
+        iframe.contentWindow.postMessage({ type: "face", direction }, "*");
+      }, { once: true });
+
+      iframe.removeAttribute('srcdoc');
+      requestAnimationFrame(() => { iframe.srcdoc = html; });
+
+      const parsedHP = extractHPFromHTML(html);
+      if (parsedHP > 0) setHP(side, parsedHP);
+    }
+
+
+
+    document.getElementById("file-input-left").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => loadFighter("left", ev.target.result);
+      reader.readAsText(file);
+    });
+
+    document.getElementById("file-input-right").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => loadFighter("right", ev.target.result);
+      reader.readAsText(file);
+    });
+
+  
+
+    function getSide(source) {
+      if (source === left.contentWindow)  return "left";
+      if (source === right.contentWindow) return "right";
+      return null;
+    }
+
+  
+
+    window.addEventListener("message", function(event) {
+      const data   = event.data;
+      const source = getSide(event.source);
+      if (!source) return;
+
+      // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Fighter announces HP ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+      if (data && typeof data === "object" && data.type === "fighterControllerMode") {
+        fighterControlMode[source] = data.mode === "manual" ? "manual" : "auto";
+        if (fighterControlMode[source] === "auto") controllerAxes[source] = { x: 0, y: 0 };
+        return;
+      }
+
+      if (data && typeof data === "object" && data.type === "fighterControllerInput") {
+        if (fighterControlMode[source] === "manual") {
+          const inputX = Number(data.axes && data.axes.x);
+          const inputY = Number(data.axes && data.axes.y);
+          controllerAxes[source] = {
+            x: Number.isFinite(inputX) ? Math.max(-1, Math.min(1, inputX)) : 0,
+            y: Number.isFinite(inputY) ? Math.max(-1, Math.min(1, inputY)) : 0
+          };
+        }
+        return;
+      }
+
+       if (data && typeof data === "object" && data.type === "hp") {
+        setHP(source, data.hp);
+        return;
+      }
+
+       // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Fighter announces supported combat features ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+       if (data && typeof data === "object" && data.type === "capabilities") {
+         if (data.statusDamage === true) {
+           fighterCapabilities[source].statusDamage = true;
+           Object.values(statusTimers[source]).forEach(timer => clearTimeout(timer));
+           statusTimers[source] = {};
+         }
+         return;
+       }
+
+       // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ New fighter reports a status tick that it already applied ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+       if (data && typeof data === "object" && data.type === "statusDamage") {
+         const currentHP = source === "left" ? leftHP : rightHP;
+         const reportedHP = Number(data.hp);
+         const reportedDamage = Number(data.damage);
+         const nextHP = Number.isFinite(reportedHP)
+           ? Math.max(0, Math.min(currentHP, reportedHP))
+           : currentHP - Math.max(0, reportedDamage || 0);
+         if (nextHP >= currentHP && currentHP > 0) return;
+         const wasAlive = source === "left" ? leftAlive : rightAlive;
+         setHP(source, nextHP);
+         if (nextHP <= 0 && (wasAlive || document.getElementById("film").style.display !== "block")) {
+           finishStatusKO(source);
+         }
+         return;
+       }
+
+       // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ New fighter reports that a status effect caused a KO ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+       if (data && typeof data === "object" && data.type === "statusKO") {
+         const alive = source === "left" ? leftAlive : rightAlive;
+         if (alive) {
+           setHP(source, 0);
+         }
+         if (alive || document.getElementById("film").style.display !== "block") {
+           finishStatusKO(source);
+         }
+         return;
+       }
+
+       // Rich combat stats are optional. A fighter that does not provide them
+       // automatically uses DEFAULT_STATS.
+       if (data && typeof data === "object" && data.type === "stats") {
+         setStats(source, data.stats);
+         return;
+       }
+
+      // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Fighter reports its hitbox in iframe-local coords ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+      if (data && typeof data === "object" && data.type === "hitbox") {
+        const iframeEl   = source === "left" ? left : right;
+        const iframeRect = iframeEl.getBoundingClientRect();
+        handleHitbox(source, iframeRect, data.rect);
+        return;
+      }
+
+       // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Fighter sends a rich attack packet ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+       if (data && typeof data === "object" && data.type === "attack") {
+         resolveAttack(source, data);
+         return;
+       }
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Fighter requests a random reposition during its miss animation ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        if (data && typeof data === "object" && data.type === "teleportRequest") {
+          teleportFighter(source, data.radius);
+          return;
+        }
+
+    
+      if (typeof data === "number") {
+         resolveAttack(source, {
+           rawDamage: data,
+           accuracy: 100,
+           critChance: 0,
+           element: "Neutral",
+           damageType: "physical"
+         });
+        return;
+      }
+    });
+
+   
+
+    function bringLeftIframeToFront() {
+      left.style.zIndex  = 1000;
+      right.style.zIndex = 999;
+    }
+    function bringRightIframeToFront() {
+      right.style.zIndex = 1000;
+      left.style.zIndex  = 999;
+    }
+
+ 
+
+    function shakeScreen(intensity) {
+      const duration = intensity * 6;
+      document.body.classList.add("shake");
+      setTimeout(() => document.body.classList.remove("shake"), duration);
+    }
+
+ 
+
+    const bloodImages = [
+      "https://www.freeiconspng.com/thumbs/blood-png/blood-png-1.png",
+      "https://www.freeiconspng.com/thumbs/blood-splatter-png/blood-spatter-png-clipart-11.png",
+      "https://www.freeiconspng.com/uploads/blood-transparent-8.png",
+      "https://www.freeiconspng.com/thumbs/blood-splatter-png/blood-spatter-png-clipart-11.png",
+      "https://www.freeiconspng.com/thumbs/blood-png/blood-png-1.png",
+    ];
+
+    function showHitSplat() {
+      const src = bloodImages[Math.floor(Math.random() * bloodImages.length)];
+      const img = document.createElement("img");
+      img.src = src;
+      img.style.cssText = [
+        "position:fixed",
+        "width:200px",
+        "opacity:0.85",
+        "pointer-events:none",
+        "z-index:8500",
+        "left:" + Math.floor(Math.random() * (window.innerWidth  - 200)) + "px",
+        "top:"  + Math.floor(Math.random() * (window.innerHeight - 200)) + "px",
+      ].join(";");
+      document.body.appendChild(img);
+      setTimeout(() => img.remove(), 3200);
+    }
+
+    /* ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚Â
+       Death / end-of-round
+    ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢Ãƒâ€šÃ‚Â */
+
+    function onFighterDied(deadSide) {
+      console.log(deadSide + " fighter died");
+    }
+
+    function showFilm(deadSide) {
+      const winnerName = deadSide === "left" ? "Right Player" : "Left Player";
+      document.getElementById("winner").textContent = winnerName + " Wins!";
+      document.getElementById("film").style.display = "block";
+      updateAndDisplayWinCounts(deadSide === "left" ? "right" : "left");
+      setTimeout(() => { window.location.href = "wurtwelu.html"; }, 2500);
+    }
+
+
+
+    function updateAndDisplayWinCounts(winningSide) {
+      let leftWins  = parseInt(sessionStorage.getItem("leftPlayerWins"))  || 0;
+      let rightWins = parseInt(sessionStorage.getItem("rightPlayerWins")) || 0;
+      if (winningSide === "left")  leftWins++;
+      else                         rightWins++;
+      sessionStorage.setItem("leftPlayerWins",  leftWins);
+      sessionStorage.setItem("rightPlayerWins", rightWins);
+      const el = document.getElementById("win-count");
+      if (el) el.innerHTML = "Right Wins: " + rightWins + "<br>Left Wins: " + leftWins;
+    }
+
+
+
+    const HEAL_TRIGGERS = new Set([
+      9999,8888,7777,6666,5555,4444,3333,2222,1111,
+      999,888,777,666,555,444,333,222,111,
+      10,9,8,7,6,5,4,3,2,1,
+    ]);
+
+    function tryHeal() {
+      if (HEAL_TRIGGERS.has(leftHP))  { setHP("left",  leftHP  + 2500); }
+      if (HEAL_TRIGGERS.has(rightHP)) { setHP("right", rightHP + 2500); }
+    }
+    setInterval(tryHeal, 1000);
+
+
+
+    const backgrounds = [
+      "url('https://public-files.gumroad.com/oskponsru1f2ge2a1swrcwiv9wxx')","url('https://public-files.gumroad.com/k0gzk4tt5o4d93p417emndo4ye8k')","url('https://public-files.gumroad.com/4wmlj8yygk8344xff9ro0duct5f0')",
+      "url('https://public-files.gumroad.com/0p4i82ia7s6l6lt8ds17jev4qmon')"
+    ];
+
+    document.body.style.backgroundImage =
+      backgrounds[Math.floor(Math.random() * backgrounds.length)];
+
+    const songList = [
+      "https://jetta.vgmtreasurechest.com/soundtracks/kingdom-hearts-simple-clean-and-sanctuary-remixes-and-extras/bdpnujlc/Sanctuary%20%28After%20The%20Battle%29%20%5BShort%20Without%20Voices%5D.mp3",
+      "https://nu.vgmtreasurechest.com/soundtracks/minecraft-dungeons-ultimate-edition-soundtrack-2021/lbvskelqww/1-05.%20Dalarna.mp3",
+      "https://jetta.vgmtreasurechest.com/soundtracks/minecraft-classic-soundtrack-gamerip-2013/cqubauxd/04.%20Piano%201.mp3",
+    ];
+
+    let currentSongIndex = -1;
+    const myAudio = new Audio();
+    const musicStartButton = document.getElementById("music-start");
+    const failedSongIndexes = new Set();
+    let playRequestId = 0;
+    let errorRecoveryQueued = false;
+
+    function showMusicStart(show) {
+      musicStartButton.hidden = !show;
+    }
+
+    function tryToPlay() {
+      const playPromise = myAudio.play();
+      if (!playPromise || typeof playPromise.catch !== "function") {
+        showMusicStart(false);
+        return;
+      }
+      playPromise
+        .then(() => showMusicStart(false))
+        .catch(() => showMusicStart(true));
+    }
+
+    function playCurrentSong(startTime = 0) {
+      if (currentSongIndex < 0 || currentSongIndex >= songList.length) return;
+
+      const requestId = ++playRequestId;
+      myAudio.src = songList[currentSongIndex];
+      myAudio.load();
+
+      const start = () => {
+        if (requestId !== playRequestId) return;
+        if (startTime > 0 && Number.isFinite(startTime)) {
+          try {
+            myAudio.currentTime = startTime;
+          } catch (_) {
+            // The browser may not have seek metadata ready yet.
+          }
+        }
+        tryToPlay();
+      };
+
+      if (myAudio.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        start();
+      } else {
+        myAudio.addEventListener("loadedmetadata", start, { once: true });
+      }
+    }
+
+    function playRandomSong() {
+      const available = songList
+        .map((_, index) => index)
+        .filter(index => !failedSongIndexes.has(index) && index !== currentSongIndex);
+      const choices = available.length ? available : songList.map((_, index) => index);
+      currentSongIndex = choices[Math.floor(Math.random() * choices.length)];
+      playCurrentSong(0);
+    }
+
+    function skipToNextSong() { playRandomSong(); }
+
+    function recoverFromAudioError() {
+      if (errorRecoveryQueued) return;
+      errorRecoveryQueued = true;
+      failedSongIndexes.add(currentSongIndex);
+      setTimeout(() => {
+        errorRecoveryQueued = false;
+        if (failedSongIndexes.size < songList.length) {
+          playRandomSong();
+        } else {
+          showMusicStart(true);
+        }
+      }, 0);
+    }
+
+    function saveState() {
+      sessionStorage.setItem('currentSongIndex', String(currentSongIndex));
+      sessionStorage.setItem('currentTime', String(myAudio.currentTime));
+    }
+
+    function loadState() {
+      const savedIndex = Number.parseInt(sessionStorage.getItem('currentSongIndex'), 10);
+      const savedTime = Number.parseFloat(sessionStorage.getItem('currentTime'));
+      if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < songList.length) {
+        currentSongIndex = savedIndex;
+        return Number.isFinite(savedTime) && savedTime >= 0 ? savedTime : 0;
+      }
+      return 0;
+    }
+
+    window.addEventListener('beforeunload', saveState);
+    myAudio.addEventListener('ended', playRandomSong);
+    myAudio.addEventListener('error', recoverFromAudioError);
+    musicStartButton.addEventListener('click', () => {
+      if (currentSongIndex < 0) playRandomSong();
+      else tryToPlay();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTime = loadState();
+      if (currentSongIndex >= 0) playCurrentSong(savedTime);
+      else playRandomSong();
+    });
+
+    document.addEventListener('click', function firstPlay() {
+      if (myAudio.paused) {
+        if (currentSongIndex < 0) playRandomSong();
+        else tryToPlay();
+      }
+      document.removeEventListener('click', firstPlay);
+    }, { once: true });
+
+  </script>
+</body>
+</html>
